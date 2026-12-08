@@ -4,8 +4,8 @@ namespace Swiftly\Dependency\Exception;
 
 use RuntimeException;
 use Swiftly\Dependency\Parameter;
-use Swiftly\Dependency\Type;
 
+use function get_debug_type;
 use function sprintf;
 
 /**
@@ -22,7 +22,7 @@ final class ArgumentException extends RuntimeException
             . " was instead given '%s'.",
             $parameter->name,
             (string) $parameter->type,
-            Type::getName($value),
+            get_debug_type($value),
         ));
     }
 

@@ -50,16 +50,4 @@ abstract class Type
         return is_string($subject)
             && (class_exists($subject) || interface_exists($subject));
     }
-
-    /**
-     * Return a user-friendly type descriptor.
-     *
-     * @param mixed $subject Subject variable
-     * @return string        Type name
-     * @psalm-return ($subject is object ? class-string : string)
-     */
-    final public static function getName(mixed $subject): string
-    {
-        return get_debug_type($subject);
-    }
 }
