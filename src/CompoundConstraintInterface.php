@@ -2,9 +2,6 @@
 
 namespace Swiftly\Dependency;
 
-use Swiftly\Dependency\ConstraintInterface;
-use Swiftly\Dependency\TypeInterface;
-
 /**
  * @template T
  *

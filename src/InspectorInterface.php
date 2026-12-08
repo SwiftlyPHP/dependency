@@ -4,7 +4,6 @@ namespace Swiftly\Dependency;
 
 use Closure;
 use Swiftly\Dependency\Exception\ReflectionException;
-use Swiftly\Dependency\Parameter;
 
 /**
  * Defines methods used to inspect the types of function parameters.

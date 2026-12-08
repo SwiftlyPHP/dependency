@@ -24,7 +24,7 @@ return (new PhpCsFixer\Config())
             'sort_algorithm' => 'alpha',
             'imports_order' => ['class', 'function', 'const'],
         ],
-        'no_unused_imports' => false,
+        'no_unused_imports' => true,
 
         // Array usage
         'array_push' => true,

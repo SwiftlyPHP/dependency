@@ -2,8 +2,6 @@
 
 namespace Swiftly\Dependency;
 
-use Swiftly\Dependency\TypeInterface;
-
 /**
  * @template T
  *

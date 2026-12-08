@@ -10,9 +10,6 @@ use Swiftly\Dependency\Exception\ContainerException;
 use Swiftly\Dependency\Exception\ReflectionException;
 use Swiftly\Dependency\Exception\ServiceInstantiationException;
 use Swiftly\Dependency\Inspector\ReflectionInspector;
-use Swiftly\Dependency\InspectorInterface;
-use Swiftly\Dependency\Parameter;
-use Swiftly\Dependency\Type;
 
 use function array_key_exists;
 use function call_user_func_array;
