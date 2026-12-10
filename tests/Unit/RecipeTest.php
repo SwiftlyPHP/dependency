@@ -36,6 +36,21 @@ final class RecipeTest extends TestCase
         self::assertSame($tags, $this->recipe->tags);
     }
 
+    public function testCanTellIfTagSet(): void
+    {
+        self::assertFalse($this->recipe->hasTag('date'));
+        self::assertFalse($this->recipe->hasTag('time'));
+        self::assertFalse($this->recipe->hasTag('datetime'));
+
+        $tags = ['date', 'time', 'datetime'];
+
+        $this->recipe->setTags($tags);
+
+        self::assertTrue($this->recipe->hasTag('date'));
+        self::assertTrue($this->recipe->hasTag('time'));
+        self::assertTrue($this->recipe->hasTag('datetime'));
+    }
+
     public function testCanSetArguments(): void
     {
         self::assertEmpty($this->recipe->arguments);

@@ -5,12 +5,15 @@ namespace Swiftly\Dependency\Tests\Unit\Exception;
 use DateTime;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionParameter;
+use Swiftly\Dependency\Debug;
 use Swiftly\Dependency\Exception\ReflectionException;
 use Swiftly\Dependency\Tests\Constants;
 
 #[CoversClass(ReflectionException::class)]
+#[UsesClass(Debug::class)]
 final class ReflectionExceptionTest extends TestCase
 {
     #[Group(Constants::COMPATIBILITY)]

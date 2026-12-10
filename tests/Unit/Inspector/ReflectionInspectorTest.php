@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Swiftly\Dependency\Exception\ReflectionException;
 use Swiftly\Dependency\Inspector\ReflectionInspector;
+use Swiftly\Dependency\Parameter;
 use Swiftly\Dependency\Tests\Trait\AssertParameterMatchTrait;
 use Swiftly\Dependency\Tests\Trait\ExampleClassTrait;
 use Swiftly\Dependency\Tests\Trait\ExampleFunctionTrait;
@@ -29,6 +30,7 @@ use function count;
 
 #[CoversClass(ReflectionInspector::class)]
 #[CoversClass(ReflectionException::class)]
+#[UsesClass(Parameter::class)]
 #[UsesClass(ArrayConstraint::class)]
 #[UsesClass(BoolConstraint::class)]
 #[UsesClass(ClassConstraint::class)]
