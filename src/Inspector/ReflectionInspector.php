@@ -70,13 +70,13 @@ class ReflectionInspector implements InspectorInterface
         try {
             $reflection = new ReflectionMethod($class, $method);
         } catch (\ReflectionException $e) {
-            $class = is_object($class) ? get_class($class) : $class;
+            $class = is_object($class)
+                ? get_class($class)
+                : $class;
 
-            if (!class_exists($class)) {
-                throw ReflectionException::missingClass($class);
-            } else {
-                throw ReflectionException::missingMethod($class, $method);
-            }
+            throw class_exists($class)
+                ? ReflectionException::missingMethod($class, $method)
+                : ReflectionException::missingClass($class);
         }
 
         return $this->inspectFromReflection($reflection);

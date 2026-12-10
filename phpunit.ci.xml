@@ -2,11 +2,11 @@
 <phpunit
     bootstrap="vendor/autoload.php"
     cacheResult="false"
-    noInteraction="true">
+    noInteraction="true"
+>
     <testsuites>
         <testsuite name="unit">
-            <directory>tests</directory>
-            <exclude>tests/example</exclude>
+            <directory>tests/Unit</directory>
         </testsuite>
     </testsuites>
     <coverage>

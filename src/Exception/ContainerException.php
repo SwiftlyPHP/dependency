@@ -36,8 +36,8 @@ final class ContainerException extends LogicException
         string $expected,
     ): self {
         return new self(sprintf(
-            "Successfully resolved '%s' but it does not conform to the"
-            . " expected type of '%s'. If you have registered an interface with"
+            "Successfully resolved service '%s' but it does not conform to the"
+            . " expected type '%s'. If you have registered an interface with"
             . ' the container please make sure it resolves to the correct'
             . ' concrete class.',
             $actual,

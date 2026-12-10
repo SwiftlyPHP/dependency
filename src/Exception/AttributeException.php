@@ -22,8 +22,9 @@ final class AttributeException extends LogicException
         mixed $given,
     ): self {
         return new self(sprintf(
-            'The #[%s] attribute for parameter $%s is incorrect. The parameter'
-            . ' expects %s but the attribute provided a %s instead.',
+            "The '#[%s]' attribute for parameter '$%s' is incorrect. The"
+            . " parameter expects '%s' but the attribute provided type '%s'"
+            . ' instead.',
             $attribute::class,
             $parameter->name,
             (string) $parameter->type,
