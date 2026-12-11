@@ -2,10 +2,10 @@
 
 namespace Swiftly\Dependency\Tests\Unit\Inspector;
 
-use ExampleClass;
 use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Swiftly\Dependency\Exception\ReflectionException;
@@ -81,12 +81,13 @@ final class ReflectionInspectorTest extends TestCase
     }
 
     #[DataProvider('exampleMethodProvider')]
-    public function testCanInspectParametersOfClassMethod(
-        string $className,
+    #[TestDox('Can inspect parameters of method')]
+    public function testCanInspectParametersOfMethodWithClassName(
+        string|object $classOrObject,
         string $methodName,
         array $expectedParameters,
     ): void {
-        $parameters = $this->inspector->inspectMethod($className, $methodName);
+        $parameters = $this->inspector->inspectMethod($classOrObject, $methodName);
 
         foreach ($expectedParameters as $position => [
             $expectedName,
@@ -135,12 +136,22 @@ final class ReflectionInspectorTest extends TestCase
         $this->inspector->inspectClass('FooBar');
     }
 
-    public function testWillThrowIfMethodDoesNotExist(): void
+    public function testWillThrowIfClassDoesNotExistForMethod(): void
     {
         self::expectException(ReflectionException::class);
-        self::expectExceptionMessage("method 'ExampleClass::toString()'");
+        self::expectExceptionMessage("class 'FooBar'");
 
-        $this->inspector->inspectMethod(ExampleClass::class, 'toString');
+        $this->inspector->inspectMethod('FooBar', 'toString');
+    }
+
+    #[DataProvider('exampleClassNameOrInstanceProvider')]
+    public function testWillThrowIfMethodDoesNotExist(
+        string|object $classNameOrObject,
+    ): void {
+        self::expectException(ReflectionException::class);
+        self::expectExceptionMessage("method 'FakeClass::toString()'");
+
+        $this->inspector->inspectMethod($classNameOrObject, 'toString');
     }
 
     public function testWillThrowIfFunctionDoesNotExist(): void

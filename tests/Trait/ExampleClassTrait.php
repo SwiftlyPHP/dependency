@@ -16,7 +16,7 @@ use Swiftly\Dependency\Type\ObjectConstraint;
 trait ExampleClassTrait
 {
     /**
-     * @return array<string, list{class-string, list{string, class-string, string}[]}>
+     * @return array<string,list{class-string,list{string,class-string,string}[]}>
      */
     public static function exampleClassProvider(): array
     {
@@ -37,6 +37,21 @@ trait ExampleClassTrait
             'stdClass' => [
                 stdClass::class,
                 [],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string,class-string|object>
+     */
+    public static function exampleClassNameOrInstanceProvider(): array
+    {
+        return [
+            'className' => [
+                FakeClass::class,
+            ],
+            'instance' => [
+                new FakeClass(new stdClass(), 3.14),
             ],
         ];
     }

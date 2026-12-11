@@ -9,9 +9,11 @@ use Swiftly\Dependency\Type\BoolConstraint;
 use Swiftly\Dependency\Type\ClassConstraint;
 use Swiftly\Dependency\Type\FloatConstraint;
 use Swiftly\Dependency\Type\IntConstraint;
+use Swiftly\Dependency\Type\IntersectionConstraint;
 use Swiftly\Dependency\Type\MixedConstraint;
 use Swiftly\Dependency\Type\ObjectConstraint;
 use Swiftly\Dependency\Type\StringConstraint;
+use Swiftly\Dependency\Type\UnionConstraint;
 
 /**
  * Trait used to provide example functions to test reflection.
@@ -82,6 +84,18 @@ trait ExampleFunctionTrait
                 'exampleAny',
                 [
                     ['value', MixedConstraint::class, 'mixed'],
+                ],
+            ],
+            'fn (int|float)' => [
+                'exampleUnion',
+                [
+                    ['value', UnionConstraint::class, 'int|float'],
+                ],
+            ],
+            'fn (DateTimeInterface&Stringable)' => [
+                'exampleIntersection',
+                [
+                    ['value', IntersectionConstraint::class, 'DateTimeInterface&Stringable'],
                 ],
             ],
         ];

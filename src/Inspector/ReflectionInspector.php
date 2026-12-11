@@ -149,7 +149,9 @@ class ReflectionInspector implements InspectorInterface
             );
         }
 
+        // @codeCoverageIgnoreStart
         throw ReflectionException::unknownType($parameter);
+        // @codeCoverageIgnoreEnd
     }
 
     /**

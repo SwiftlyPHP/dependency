@@ -2,6 +2,8 @@
 
 namespace Swiftly\Dependency\Tests\Trait;
 
+use ExampleClass;
+use ReflectionClass;
 use Swiftly\Dependency\Type\ArrayConstraint;
 use Swiftly\Dependency\Type\BoolConstraint;
 use Swiftly\Dependency\Type\IntConstraint;
@@ -13,13 +15,13 @@ use Swiftly\Dependency\Type\StringConstraint;
 trait ExampleMethodTrait
 {
     /**
-     * @return array<string, list{string, string, list{string, class-string, string}[]}>
+     * @return array<string,list{string,string,list{string,class-string,string}[]}>
      */
-    public static function exampleMethodProvider(): array
+    public static function exampleClassNameMethodProvider(): array
     {
         return [
             '->exampleMethod()' => [
-                'ExampleClass',
+                ExampleClass::class,
                 'exampleMethod',
                 [
                     ['value1', IntConstraint::class, 'int'],
@@ -27,7 +29,7 @@ trait ExampleMethodTrait
                 ],
             ],
             '::exampleStatic()' => [
-                'ExampleClass',
+                ExampleClass::class,
                 'exampleStatic',
                 [
                     ['value1', StringConstraint::class, 'string'],
@@ -35,6 +37,43 @@ trait ExampleMethodTrait
                 ],
             ],
         ];
+    }
+
+    /**
+     * @return array<string,list{ExampleClass,string,list{string,class-string,string}[]}>
+     */
+    public static function exampleObjectMethodProvider(): array
+    {
+        $exampleClass = (new ReflectionClass(ExampleClass::class))->newInstanceWithoutConstructor();
+
+        return [
+            '->exampleMethod()' => [
+                $exampleClass,
+                'exampleMethod',
+                [
+                    ['value1', IntConstraint::class, 'int'],
+                    ['value2', ArrayConstraint::class, 'array'],
+                ],
+            ],
+            '::exampleStatic()' => [
+                $exampleClass,
+                'exampleStatic',
+                [
+                    ['value1', StringConstraint::class, 'string'],
+                    ['value2', BoolConstraint::class, 'bool'],
+                ],
+            ],
+        ];
+    }
+
+    public static function exampleMethodProvider(): iterable
+    {
+        foreach (self::exampleClassNameMethodProvider() as $methodName => $data) {
+            yield "ClassName{$methodName}" => $data;
+        }
+        foreach (self::exampleObjectMethodProvider() as $methodName => $data) {
+            yield "\$object{$methodName}" => $data;
+        }
     }
 }
 
