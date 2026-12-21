@@ -162,6 +162,10 @@ class Container
      * @param non-empty-string $tag
      * @param null|class-string<T> $type
      *
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
+     *
      * @return object[]
      * @psalm-return ($type is class-string ? list<T> : list<object>)
      */
@@ -195,6 +199,7 @@ class Container
      * @param callable(...K):T $callback
      * @param array<non-empty-string,K> $parameters
      *
+     * @throws ContainerException
      * @throws ReflectionException
      * @throws ArgumentException
      *
@@ -252,6 +257,8 @@ class Container
      * @param list<Parameter<T>> $parameters
      * @param array<non-empty-string,T> $arguments
      *
+     * @throws ContainerException
+     * @throws ReflectionException
      * @throws ArgumentException
      *
      * @return array<non-empty-string,T>
@@ -288,6 +295,10 @@ class Container
      *
      * @param Parameter<T> $parameter
      *
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
+     *
      * @return T|null
      */
     protected function resolveParam(Parameter $parameter): mixed
@@ -305,6 +316,10 @@ class Container
      * @template T
      *
      * @param CompoundConstraintInterface<T> $compound
+     *
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
      *
      * @return T|null
      */
@@ -329,6 +344,10 @@ class Container
      *
      * @param ConstraintInterface<T> $type
      *
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
+     *
      * @return T|null
      */
     protected function resolveSingle(ConstraintInterface $type): ?object
@@ -347,6 +366,10 @@ class Container
      *
      * @param ConstraintInterface<T> $type
      *
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
+     * 
      * @return T|null
      */
     protected function resolveType(ConstraintInterface $type): ?object

@@ -199,6 +199,11 @@ class ReflectionInspector implements InspectorInterface
     }
 
     /**
+     * Only possible on PHP versions < 8.5.
+     *
+     * @link https://php-changed-behaviors.readthedocs.io/en/latest/behavior/reflection_self.html
+     * @link https://php-changed-behaviors.readthedocs.io/en/latest/behavior/reflection_static.html
+     *
      * @param 'parent'|'self'|'static'|class-string $typeName
      *
      * @return class-string

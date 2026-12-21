@@ -15,6 +15,7 @@ use Swiftly\Dependency\Tests\Trait\AssertParameterMatchTrait;
 use Swiftly\Dependency\Tests\Trait\ExampleClassTrait;
 use Swiftly\Dependency\Tests\Trait\ExampleFunctionTrait;
 use Swiftly\Dependency\Tests\Trait\ExampleMethodTrait;
+use Swiftly\Dependency\Type;
 use Swiftly\Dependency\Type\ArrayConstraint;
 use Swiftly\Dependency\Type\BoolConstraint;
 use Swiftly\Dependency\Type\ClassConstraint;
@@ -28,9 +29,11 @@ use Swiftly\Dependency\Type\UnionConstraint;
 
 use function count;
 
+
 #[CoversClass(ReflectionInspector::class)]
 #[CoversClass(ReflectionException::class)]
 #[UsesClass(Parameter::class)]
+#[UsesClass(Type::class)]
 #[UsesClass(ArrayConstraint::class)]
 #[UsesClass(BoolConstraint::class)]
 #[UsesClass(ClassConstraint::class)]
