@@ -3,6 +3,7 @@
 namespace Swiftly\Dependency;
 
 use function class_exists;
+use function in_array;
 use function interface_exists;
 use function is_array;
 use function is_callable;
@@ -48,5 +49,15 @@ abstract readonly class Type
     {
         return is_string($subject)
             && (class_exists($subject) || interface_exists($subject));
+    }
+
+    /**
+     * @param 'parent'|'self'|'static'|class-string $subject
+     *
+     * @psalm-assert-if-false class-string $subject
+     */
+    final public static function isRelativeClassName(string $subject): bool
+    {
+        return in_array($subject, ['parent', 'self', 'static'], true);
     }
 }

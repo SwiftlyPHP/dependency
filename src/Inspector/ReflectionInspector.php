@@ -30,6 +30,7 @@ use Swiftly\Dependency\Type\ObjectConstraint;
 use Swiftly\Dependency\Type\StringConstraint;
 use Swiftly\Dependency\Type\UnionConstraint;
 
+use function assert;
 use function class_exists;
 use function get_class;
 use function is_object;
@@ -160,7 +161,9 @@ class ReflectionInspector implements InspectorInterface
         ReflectionNamedType $type,
     ): ConstraintInterface {
         if (!$type->isBuiltin()) {
-            return new ClassConstraint($type->getName());
+            $typeName = self::mapRelativeType($type->getName(), $parameter);
+
+            return new ClassConstraint($typeName);
         }
 
         return match ($type->getName()) {
@@ -193,5 +196,29 @@ class ReflectionInspector implements InspectorInterface
         }
 
         return $members;
+    }
+
+    /**
+     * @param 'parent'|'self'|'static'|class-string $typeName
+     *
+     * @return class-string
+     */
+    private static function mapRelativeType(
+        string $typeName,
+        ReflectionParameter $parameter,
+    ): string {
+        if (Type::isRelativeClassName($typeName)) {
+            $declaringClass = $parameter->getDeclaringClass();
+
+            assert(
+                null !== $declaringClass,
+                "Relative types 'parent', 'self', and 'static' can only be used"
+                . ' on class methods.',
+            );
+
+            $typeName = $declaringClass->getName();
+        }
+
+        return $typeName;
     }
 }
