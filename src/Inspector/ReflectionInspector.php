@@ -3,6 +3,7 @@
 namespace Swiftly\Dependency\Inspector;
 
 use Closure;
+use Override;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionFunctionAbstract;
@@ -37,14 +38,10 @@ use function is_object;
  * Determines class/method/function parameters using the PHP reflection API.
  *
  * @api
- *
- * @upgrade:php8.3 Apply #[Override] attribute
  */
 class ReflectionInspector implements InspectorInterface
 {
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function inspectClass(string $class): array
     {
         try {
@@ -62,9 +59,7 @@ class ReflectionInspector implements InspectorInterface
         return $this->inspectFromReflection($constructor);
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function inspectMethod(Object|string $class, string $method): array
     {
         try {
@@ -82,9 +77,7 @@ class ReflectionInspector implements InspectorInterface
         return $this->inspectFromReflection($reflection);
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function inspectFunction(Closure|string $function): array
     {
         try {

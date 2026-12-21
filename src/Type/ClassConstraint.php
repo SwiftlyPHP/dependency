@@ -2,19 +2,17 @@
 
 namespace Swiftly\Dependency\Type;
 
+use Override;
 use Swiftly\Dependency\ConstraintInterface;
 
 /**
  * @psalm-immutable
  *
- * @upgrade:php8.2 Add #[Override] attribute
- * @upgrade:php8.2 Mark class as readonly
- *
  * @template T
  *
  * @implements ConstraintInterface<T>
  */
-final class ClassConstraint implements ConstraintInterface
+final readonly class ClassConstraint implements ConstraintInterface
 {
     /**
      * @param class-string<T> $className
@@ -24,33 +22,25 @@ final class ClassConstraint implements ConstraintInterface
     ) {
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function getName(): string
     {
         return $this->className;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function isSatisfiedBy(mixed $value): bool
     {
         return $value instanceof $this->className;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function isClassType(): bool
     {
         return true;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function __toString(): string
     {
         return $this->getName();

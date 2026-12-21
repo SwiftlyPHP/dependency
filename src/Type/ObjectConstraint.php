@@ -2,6 +2,7 @@
 
 namespace Swiftly\Dependency\Type;
 
+use Override;
 use Swiftly\Dependency\ConstraintInterface;
 use Swiftly\Dependency\Type;
 
@@ -10,40 +11,29 @@ use function is_object;
 /**
  * @psalm-immutable
  *
- * @upgrade:php8.2 Add #[Override] attribute
- * @upgrade:php8.2 Mark class as readonly
- *
  * @implements ConstraintInterface<object>
  */
-final class ObjectConstraint implements ConstraintInterface
+final readonly class ObjectConstraint implements ConstraintInterface
 {
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function getName(): string
     {
         return Type::TYPE_OBJECT;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function isSatisfiedBy(mixed $value): bool
     {
         return is_object($value);
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function isClassType(): bool
     {
         return false;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function __toString(): string
     {
         return $this->getName();

@@ -18,15 +18,15 @@ use function is_string;
  *
  * @psalm-type callable-method = list{class-string|object, non-empty-string}
  */
-abstract class Type
+abstract readonly class Type
 {
-    public const TYPE_ARRAY = 'array';
-    public const TYPE_BOOL = 'bool';
-    public const TYPE_MIXED = 'mixed';
-    public const TYPE_INT = 'int';
-    public const TYPE_FLOAT = 'float';
-    public const TYPE_STRING = 'string';
-    public const TYPE_OBJECT = 'object';
+    public const string TYPE_ARRAY = 'array';
+    public const string TYPE_BOOL = 'bool';
+    public const string TYPE_MIXED = 'mixed';
+    public const string TYPE_INT = 'int';
+    public const string TYPE_FLOAT = 'float';
+    public const string TYPE_STRING = 'string';
+    public const string TYPE_OBJECT = 'object';
 
     /**
      * Determine if the subject is a class method callable.

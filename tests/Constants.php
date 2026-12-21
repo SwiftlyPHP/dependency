@@ -5,5 +5,5 @@ namespace Swiftly\Dependency\Tests;
 enum Constants
 {
     /** For messages and non-structural features covered by backwards compat. */
-    public const COMPATIBILITY = 'compatibility';
+    public const string COMPATIBILITY = 'compatibility';
 }

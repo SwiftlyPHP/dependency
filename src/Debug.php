@@ -9,7 +9,7 @@ use ReflectionMethod;
  * @internal
  * @static
  */
-final class Debug
+final readonly class Debug
 {
     /**
      * Returns the fully-qualified function name.

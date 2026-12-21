@@ -2,6 +2,7 @@
 
 namespace Swiftly\Dependency\Type;
 
+use Override;
 use Swiftly\Dependency\CompoundConstraintInterface;
 use Swiftly\Dependency\ConstraintInterface;
 
@@ -10,14 +11,11 @@ use function implode;
 /**
  * @psalm-immutable
  *
- * @upgrade:php8.2 Add #[Override] attribute
- * @upgrade:php8.2 Mark class as readonly
- *
  * @template T
  *
  * @implements CompoundConstraintInterface<T>
  */
-final class IntersectionConstraint implements CompoundConstraintInterface
+final readonly class IntersectionConstraint implements CompoundConstraintInterface
 {
     /**
      * @param non-empty-list<ConstraintInterface<T>|CompoundConstraintInterface<T>> $members
@@ -27,17 +25,13 @@ final class IntersectionConstraint implements CompoundConstraintInterface
     ) {
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function getMembers(): array
     {
         return $this->members;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function isSatisfiedBy(mixed $value): bool
     {
         foreach ($this->members as $member) {
@@ -49,9 +43,7 @@ final class IntersectionConstraint implements CompoundConstraintInterface
         return true;
     }
 
-    /**
-     * @inheritDoc
-     */
+    #[Override]
     public function __toString(): string
     {
         $parts = [];
