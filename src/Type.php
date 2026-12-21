@@ -15,6 +15,7 @@ use function is_string;
  * types by the {@see \ReflectionNamedType::getName} method.
  *
  * @internal
+ * @static
  *
  * @psalm-type callable-method = list{class-string|object, non-empty-string}
  */

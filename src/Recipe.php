@@ -9,7 +9,7 @@ use function in_array;
 /**
  * Stores information required for the container to create a service.
  *
- * @template T of object
+ * @template T of object = object
  */
 final class Recipe
 {

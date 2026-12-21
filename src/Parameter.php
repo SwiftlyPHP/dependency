@@ -5,7 +5,7 @@ namespace Swiftly\Dependency;
 /**
  * @psalm-immutable
  *
- * @template T
+ * @template T = mixed
  */
 final readonly class Parameter
 {

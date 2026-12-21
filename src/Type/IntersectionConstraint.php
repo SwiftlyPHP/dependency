@@ -18,7 +18,7 @@ use function implode;
 final readonly class IntersectionConstraint implements CompoundConstraintInterface
 {
     /**
-     * @param non-empty-list<ConstraintInterface<T>|CompoundConstraintInterface<T>> $members
+     * @param non-empty-list<ConstraintInterface<T>> $members
      */
     public function __construct(
         private readonly array $members,
@@ -49,9 +49,7 @@ final readonly class IntersectionConstraint implements CompoundConstraintInterfa
         $parts = [];
 
         foreach ($this->members as $member) {
-            $parts[] = $member instanceof CompoundConstraintInterface
-                ? "({$member})"
-                : (string) $member;
+            $parts[] = (string) $member;
         }
 
         return implode('&', $parts);

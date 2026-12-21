@@ -56,7 +56,7 @@ class ReflectionInspector implements InspectorInterface
             return [];
         }
 
-        return $this->inspectFromReflection($constructor);
+        return self::inspectFromReflection($constructor);
     }
 
     #[Override]
@@ -74,7 +74,7 @@ class ReflectionInspector implements InspectorInterface
                 : ReflectionException::missingClass($class);
         }
 
-        return $this->inspectFromReflection($reflection);
+        return self::inspectFromReflection($reflection);
     }
 
     #[Override]
@@ -87,25 +87,30 @@ class ReflectionInspector implements InspectorInterface
             throw ReflectionException::missingFunction($function);
         }
 
-        return $this->inspectFromReflection($reflection);
+        return self::inspectFromReflection($reflection);
     }
 
     /**
+     * @throws ReflectionException
+     *
      * @return list<Parameter>
      */
-    private function inspectFromReflection(
+    private static function inspectFromReflection(
         ReflectionFunctionAbstract $reflection,
     ): array {
         $parameters = [];
 
         foreach ($reflection->getParameters() as $parameter) {
-            $parameters[] = $this->inspectParameter($parameter);
+            $parameters[] = self::inspectParameter($parameter);
         }
 
         return $parameters;
     }
 
-    private function inspectParameter(ReflectionParameter $parameter): Parameter
+    /**
+     * @throws ReflectionException
+     */
+    private static function inspectParameter(ReflectionParameter $parameter): Parameter
     {
         $constraint = $parameter->hasType()
             ? self::constraintFromReflection($parameter, $parameter->getType())
@@ -171,7 +176,11 @@ class ReflectionInspector implements InspectorInterface
     }
 
     /**
-     * @return non-empty-list<ConstraintInterface|CompoundConstraintInterface>
+     * @throws ReflectionException
+     *
+     * @return ($type is ReflectionIntersectionType
+     *      ? non-empty-list<ConstraintInterface>
+     *      : non-empty-list<ConstraintInterface|CompoundConstraintInterface>)
      */
     private static function mapCompoundConstraint(
         ReflectionParameter $parameter,

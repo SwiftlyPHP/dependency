@@ -3,7 +3,7 @@
 namespace Swiftly\Dependency;
 
 /**
- * @template T
+ * @template T = mixed
  *
  * @extends TypeInterface<T>
  */
