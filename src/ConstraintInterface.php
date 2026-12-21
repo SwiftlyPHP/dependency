@@ -12,7 +12,7 @@ interface ConstraintInterface extends TypeInterface
     /**
      * Determine whether this constraint is for a class, interface or enum type.
      *
-     * @pure
+     * @psalm-mutation-free
      *
      * @psalm-assert-if-true class-string $this->getName()
      */
@@ -21,7 +21,7 @@ interface ConstraintInterface extends TypeInterface
     /**
      * Return the fully-qualified name of this type.
      *
-     * @pure
+     * @psalm-mutation-free
      *
      * @return non-empty-string
      */

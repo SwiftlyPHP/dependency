@@ -12,6 +12,8 @@ interface CompoundConstraintInterface extends TypeInterface
     /**
      * Return all members of this union or intersection type.
      *
+     * @psalm-mutation-free
+     *
      * @return non-empty-list<ConstraintInterface<T>|CompoundConstraintInterface<T>>
      */
     public function getMembers(): array;
