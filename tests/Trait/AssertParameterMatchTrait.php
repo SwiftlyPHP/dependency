@@ -5,6 +5,7 @@ namespace Swiftly\Dependency\Tests\Trait;
 use Swiftly\Dependency\CompoundConstraintInterface;
 use Swiftly\Dependency\ConstraintInterface;
 use Swiftly\Dependency\Parameter;
+use Swiftly\Dependency\Tests\Assert\IsParameter;
 
 /**
  * @mixin \PHPUnit\Framework\TestCase
@@ -12,7 +13,9 @@ use Swiftly\Dependency\Parameter;
 trait AssertParameterMatchTrait
 {
     /**
+     * @param non-empty-string $expectedName
      * @param class-string<CompoundConstraintInterface|ConstraintInterface> $expectedType
+     * @param non-empty-string $expectedTypeString
      */
     public static function assertParameterMatch(
         string $expectedName,
@@ -20,8 +23,9 @@ trait AssertParameterMatchTrait
         string $expectedTypeString,
         Parameter $parameter,
     ): void {
-        self::assertSame($expectedName, $parameter->name);
-        self::assertInstanceOf($expectedType, $parameter->type);
-        self::assertSame($expectedTypeString, (string) $parameter->type);
+        self::assertThat(
+            $parameter,
+            new IsParameter($expectedName, $expectedType, $expectedTypeString),
+        );
     }
 }
