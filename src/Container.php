@@ -2,23 +2,17 @@
 
 namespace Swiftly\Dependency;
 
-use Closure;
-use Exception;
 use ReflectionClass;
 use Swiftly\Dependency\Exception\ArgumentException;
 use Swiftly\Dependency\Exception\ContainerException;
 use Swiftly\Dependency\Exception\ReflectionException;
-use Swiftly\Dependency\Exception\ServiceInstantiationException;
 use Swiftly\Dependency\Inspector\ReflectionInspector;
+use WeakReference;
 
 use function array_key_exists;
 use function call_user_func_array;
+use function is_string;
 
-/**
- * Container responsible for storing and creating services.
- *
- * @api
- */
 class Container
 {
     /** @var array<class-string,Recipe> */
@@ -27,312 +21,307 @@ class Container
     /** @var array<class-string,class-string> */
     private array $aliases = [];
 
-    /** @var array<class-string,object> */
+    /** @var array<string,WeakReference> */
     private array $cache = [];
 
-    /**
-     * Create a new service container.
-     *
-     * By default the `ReflectionInspector` is used, but if you need to supply
-     * your own inspector you may pass it in here.
-     *
-     * @param $inspector Parameter inspector.
-     */
     public function __construct(
-        private InspectorInterface $inspector = new ReflectionInspector(),
+        private readonly InspectorInterface $inspector = new ReflectionInspector(),
     ) {
     }
 
     /**
-     * Register a new service with the container.
+     * @template T
      *
-     * If provided, the `$factory` argument should either be a service object or
-     * a callable that creates and returns a service object.
+     * @param non-empty-string|class-string<T> $service
      *
-     * @template T of object
+     * @throws ContainerException
+     * @throws ReflectionException
+     * @throws ArgumentException
      *
-     * @param class-string<T> $service
-     * @param null|T|Closure():T $factory
+     * @return ($service is class-string ? T : object)
+     */
+    public function get(string $service): object
+    {
+        $recipe = $this->getRecipe($service);
+        $instance = $this->makeRecipe($service, $recipe);
+
+        return $instance;
+    }
+
+    /**
+     * @template T
+     *
+     * @param non-empty-string $service
+     * @param Closure():T|class-string<T> $factoryOrClass
      *
      * @return Recipe<T>
      */
-    public function register(
-        string $service,
-        object|null $factory = null,
-    ): Recipe {
-        return $this->recipes[$service] = new Recipe(
-            $service,
-            null === $factory || $factory instanceof Closure
-                ? $factory
-                : static fn () => $factory,
-        );
-    }
-
-    /**
-     * Create an alias mapping between one service and another.
-     *
-     * @template T of object
-     *
-     * @param class-string<T> $service
-     * @param class-string<T> $alias
-     *
-     * @throws ContainerException When trying to alias a non-existent service.
-     *
-     * @return self
-     */
-    public function alias(string $service, string $alias): self
+    public function set(string $service, callable|string $factoryOrClass): Recipe
     {
-        if (!isset($this->recipes[$service])) {
-            throw ContainerException::missingService($service);
-        }
+        unset($this->cache[$service]);
 
-        $this->aliases[$alias] = $service;
-
-        return $this;
+        return $this->recipes[$service] = new Recipe($service, $factoryOrClass);
     }
 
     /**
-     * Determine if the given service has been registered.
+     * @psalm-mutation-free
+     * @psalm-assert-if-true $this->get($service)
      *
-     * @template T of object
-     * @psalm-assert-if-true T $this->recipes[$service]
-     *
-     * @param class-string<T> $service Service type.
-     *
-     * @return bool                    Service is registered?
+     * @param non-empty-string|class-string $service
      */
     public function has(string $service): bool
     {
         return isset($this->recipes[$this->aliases[$service] ?? $service]);
     }
 
+
+
     /**
-     * Return a service of the given type.
-     *
      * @template T
      *
-     * @param class-string<T> $service
+     * @param non-empty-string $tag
+     * @param class-string<T>|null $className
      *
      * @throws ContainerException
      * @throws ReflectionException
      * @throws ArgumentException
      *
+     * @return ($className is class-string ? list<T> : list<object>)
+     */
+    public function tagged(string $tag, ?string $className = null): array
+    {
+        $services = [];
+
+        foreach ($this->recipes as $serviceName => $recipe) {
+            if (!$recipe->hasTag($tag)) {
+                continue;
+            }
+
+            $service = $this->makeRecipe($serviceName, $recipe);
+
+            if (null !== $className) {
+                self::assertType($className, $service);
+            }
+
+            $services[] = $service;
+        }
+
+        return $services;
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable():T $callable
+     * @param array<string,mixed> $arguments
+     *
+     * @throws ArgumentException
+     * @throws ReflectionException
+     *
      * @return T
      */
-    public function get(string $service): object
+    public function call(callable $callable, array $arguments = []): mixed
     {
-        if (!$this->has($service)) {
+        $parameters = $this->inspector->inspectFunction($callable);
+        $arguments = $this->prepareArguments($parameters, $arguments);
+
+        return call_user_func_array($callable, $arguments);
+    }
+
+    /**
+     * @template T
+     *
+     * @param non-empty-string|class-string<T> $service
+     *
+     * @throws ContainerException
+     *
+     * @return ($service is class-string ? Recipe<T> : Recipe)
+     */
+    private function getRecipe(string $service): Recipe
+    {
+        $recipe = $this->recipes[$this->aliases[$service] ?? $service] ?? null;
+
+        if (null == $recipe) {
             throw ContainerException::missingService($service);
         }
 
-        $service = $this->aliases[$service] ?? $service;
-        $recipe = $this->recipes[$service];
+        return $recipe;
+    }
 
-        // Service might be a singleton
-        if (isset($this->cache[$service]) && $recipe->isSingleton) {
-            $instance = $this->cache[$service];
-            self::assertType($instance, $service);
-            return $instance;
+    /**
+     * @template T
+     *
+     * @param class-string<T> $service
+     *
+     * @return T|null
+     */
+    private function getCached(string $service): ?object
+    {
+        return $this->cache[$service]?->get();
+    }
+
+    private function setCache(string $service, object $instance): void
+    {
+        $this->cache[$service] = WeakReference::create($instance);
+    }
+
+    /**
+     * @template T
+     *
+     * @param Recipe<T> $recipe
+     *
+     * @return T
+     */
+    private function makeRecipe(string $serviceName, Recipe $recipe): object
+    {
+        $cached = $this->getCached($serviceName);
+
+        if (null !== $cached) {
+            return $cached;
         }
 
-        $factoryOrClass = self::factoryOrClass($recipe);
+        $factoryOrClass = $recipe->factory;
 
-        try {
-            $parameters = $this->inspect($factoryOrClass);
-            $parameters = $this->prepare($parameters, $recipe->arguments);
-        } catch (Exception $e) {
-            throw new ServiceInstantiationException($service, $e);
+        $instance = is_string($factoryOrClass)
+            ? $this->callConstructor($factoryOrClass, $recipe->arguments)
+            : $this->call($factoryOrClass, $recipe->arguments);
+
+        if ($recipe->isSingleton) {
+            $this->setCache($serviceName, $instance);
         }
-
-        $instance = self::create($factoryOrClass, $parameters);
-        self::assertType($instance, $service);
-        $this->cache[$service] = $instance;
 
         return $instance;
     }
 
     /**
-     * Return all services with a given tag.
+     * @template T
      *
-     * The optional `$type` argument can be used to pass a interface/class
-     * constraint that all services must adhere to.
+     * @param class-string<T> $className
+     * @param array<string,mixed> $arguments
      *
-     * @template T of object
+     * @return T
+     */
+    private function callConstructor(
+        string $className,
+        array $arguments,
+    ): object {
+        $parameters = $this->inspector->inspectClass($className);
+        $arguments = $this->prepareArguments($parameters, $arguments);
+
+        return self::newInstance($className, $arguments);
+    }
+
+    /**
+     * @param list<Parameter> $parameters
+     * @param array<string,mixed> $arguments
      *
-     * @param non-empty-string $tag
-     * @param null|class-string<T> $type
-     *
-     * @throws ContainerException
-     * @throws ReflectionException
      * @throws ArgumentException
      *
-     * @return object[]
-     * @psalm-return ($type is class-string ? list<T> : list<object>)
+     * @return array<string,mixed>
      */
-    public function tagged(string $tag, ?string $type = null): array
-    {
+    private function prepareArguments(
+        array $parameters,
+        array $arguments,
+    ): array {
         $resolved = [];
 
-        foreach ($this->recipes as $name => $recipe) {
-            if (!$recipe->hasTag($tag)) {
-                continue;
+        foreach ($parameters as $parameter) {
+            try {
+                $resolved[$parameter->name] = $this->prepareArgument(
+                    $parameter,
+                    $arguments,
+                );
+            } catch (ArgumentException $e) {
+                if ($parameter->hasDefaultValue) {
+                    continue;
+                }
+
+                throw $e;
             }
-
-            $service = $this->get($name);
-
-            if ($type) {
-                self::assertType($service, $type);
-            }
-
-            $resolved[] = $service;
         }
 
         return $resolved;
     }
 
     /**
-     * Attempts to resolve and call the provided function.
-     *
      * @template T
-     * @template K
      *
-     * @param callable(...K):T $callback
-     * @param array<non-empty-string,K> $parameters
+     * @param Parameter<T> $parameter
+     * @param array<string,mixed> $arguments
      *
-     * @throws ContainerException
-     * @throws ReflectionException
      * @throws ArgumentException
      *
-     * @return T
+     * @return T|null
      */
-    public function call(callable $callback, array $parameters = []): mixed
-    {
-        $arguments = $this->prepare($this->inspect($callback), $parameters);
+    private function prepareArgument(
+        Parameter $parameter,
+        array $arguments,
+    ): mixed {
+        $parameterName = $parameter->name;
 
-        return call_user_func_array($callback, $arguments);
-    }
+        // Step 1: manually passed args
+        if (array_key_exists($parameterName, $arguments)) {
+            $argument = $arguments[$parameterName];
 
-    /**
-     * Return the factory - or if not available the FQN - for this service.
-     *
-     * @template T of object
-     *
-     * @param Recipe<T> $recipe
-     *
-     * @return class-string<T>|Closure():T
-     */
-    protected static function factoryOrClass(Recipe $recipe): Closure|string
-    {
-        return $recipe->factory ?? $recipe->className;
-    }
+            self::assertParameter($parameter, $argument);
 
-    /**
-     * Inspect the parameters of a class, method or function.
-     *
-     * Accepts class names and all callable types apart from invokable objects.
-     *
-     * @param class-string|callable $classOrCallable
-     *
-     * @throws ReflectionException
-     *
-     * @return list<Parameter>
-     */
-    protected function inspect($classOrCallable): array
-    {
-        if (Type::isClassname($classOrCallable)) {
-            return $this->inspector->inspectClass($classOrCallable);
-        } elseif (Type::isMethod($classOrCallable)) {
-            return $this->inspector->inspectMethod($classOrCallable[0], $classOrCallable[1]);
-        } else {
-            /** @psalm-suppress ArgumentTypeCoercion */
-            return $this->inspector->inspectFunction($classOrCallable);
+            return $argument;
         }
-    }
 
-    /**
-     * Prepares arguments required for a function call.
-     *
-     * @template T
-     *
-     * @param list<Parameter<T>> $parameters
-     * @param array<non-empty-string,T> $arguments
-     *
-     * @throws ContainerException
-     * @throws ReflectionException
-     * @throws ArgumentException
-     *
-     * @return array<non-empty-string,T>
-     */
-    protected function prepare(array $parameters, array $arguments): array
-    {
-        $prepared = [];
+        // Step 2: user defined attributes
+        // TODO: Attribute handling
 
-        foreach ($parameters as $parameter) {
-            $name = $parameter->name;
+        // Step 3: union/intersection type
+        $type = $parameter->type;
 
-            // User manually provided args?
-            if (array_key_exists($name, $arguments)) {
-                $value = $arguments[$name];
-            } else {
-                $value = $this->resolveParam($parameter);
+        if ($type instanceof CompoundConstraintInterface) {
+            $argument = $this->resolveCompound($parameter, $type);
 
-                if (null === $value && !$parameter->hasDefaultValue) {
-                    throw ArgumentException::noValue($parameter);
-                }
+            self::assertParameter($parameter, $argument);
+
+            return $argument;
+        }
+
+        // Step 4: atomic types
+        if (!$type->isClassType()) {
+            if (!$parameter->isNullable) {
+                throw ArgumentException::noValue($parameter);
             }
 
-            $prepared[$parameter->name] = self::assertParameter(
-                $parameter,
-                $value,
-            );
+            return null;
         }
 
-        return $prepared;
+        // Step 5: class/interface type
+        $argument = $this->resolveType($parameter, $type);
+
+        self::assertParameter($parameter, $argument);
+
+        return $argument;
     }
 
     /**
      * @template T
      *
      * @param Parameter<T> $parameter
+     * @param CompoundConstraintInterface<T> $type
      *
-     * @throws ContainerException
-     * @throws ReflectionException
      * @throws ArgumentException
      *
      * @return T|null
      */
-    protected function resolveParam(Parameter $parameter): mixed
-    {
-        $type = $parameter->type;
+    private function resolveCompound(
+        Parameter $parameter,
+        CompoundConstraintInterface $type,
+    ): mixed {
+        foreach ($type->getMembers() as $typeMember) {
+            if ($typeMember instanceof CompoundConstraintInterface) {
+                $resolved = $this->resolveCompound($parameter, $typeMember);
+            } else {
+                $resolved = $this->resolveType($parameter, $typeMember);
+            }
 
-        $value = $type instanceof CompoundConstraintInterface
-            ? $this->resolveCompound($type)
-            : $this->resolveSingle($type);
-
-        return $value;
-    }
-
-    /**
-     * @template T
-     *
-     * @param CompoundConstraintInterface<T> $compound
-     *
-     * @throws ContainerException
-     * @throws ReflectionException
-     * @throws ArgumentException
-     *
-     * @return T|null
-     */
-    protected function resolveCompound(
-        CompoundConstraintInterface $compound,
-    ): ?object {
-        foreach ($compound->getMembers() as $type) {
-            $value = $type instanceof CompoundConstraintInterface
-                ? $this->resolveCompound($type)
-                : $this->resolveType($type);
-
-            if ($compound->isSatisfiedBy($value)) {
-                return $value;
+            if ($type->isSatisfiedBy($resolved)) {
+                return $resolved;
             }
         }
 
@@ -342,40 +331,19 @@ class Container
     /**
      * @template T
      *
+     * @param Parameter<T> $parameter
      * @param ConstraintInterface<T> $type
      *
-     * @throws ContainerException
-     * @throws ReflectionException
      * @throws ArgumentException
      *
      * @return T|null
      */
-    protected function resolveSingle(ConstraintInterface $type): ?object
-    {
-        $value = $this->resolveType($type);
-
-        if ($type->isSatisfiedBy($value)) {
-            return $value;
-        }
-
-        return null;
-    }
-
-    /**
-     * @template T
-     *
-     * @param ConstraintInterface<T> $type
-     *
-     * @throws ContainerException
-     * @throws ReflectionException
-     * @throws ArgumentException
-     * 
-     * @return T|null
-     */
-    protected function resolveType(ConstraintInterface $type): ?object
-    {
+    private function resolveType(
+        Parameter $parameter,
+        ConstraintInterface $type,
+    ): mixed {
         if (!$type->isClassType()) {
-            return null;
+            throw ArgumentException::noValue($parameter);
         }
 
         $className = $type->getName();
@@ -387,72 +355,50 @@ class Container
         return $this->get($className);
     }
 
-
     /**
-     * Create a service, either by calling the factory or creating an object.
+     * @template T
      *
-     * @template T of object
-     *
-     * @param class-string<T>|callable():T $factoryOrClass
-     * @param array<non-empty-string,mixed> $arguments
+     * @param class-string<T> $className
+     * @param array<string,mixed> $arguments
      *
      * @return T
      */
-    protected static function create(string|callable $factoryOrClass, array $arguments): object
+    private static function newInstance(string $className, array $arguments): object
     {
-        if (Type::isClassname($factoryOrClass)) {
-            return self::initialise($factoryOrClass, $arguments);
-        } else {
-            /** @psalm-suppress TooManyArguments */
-            return call_user_func_array($factoryOrClass, $arguments);
-        }
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $class
-     * @param array<non-empty-string,mixed> $arguments
-     *
-     * @return T
-     */
-    protected static function initialise(string $class, array $arguments): object
-    {
-        return (new ReflectionClass($class))->newInstanceArgs($arguments);
-    }
-
-    /**
-     * @template T of object
-     * @template K of object
-     * @psalm-assert T&K $service
-     *
-     * @param T $service
-     * @param class-string<K> $constraint
-     *
-     * @throws ContainerException If the service does not meet the constraint.
-     */
-    protected static function assertType(object $service, string $constraint): void
-    {
-        if ($service instanceof $constraint) {
-            return;
-        }
-
-        throw ContainerException::typeConstraint($service::class, $constraint);
+        return (new ReflectionClass($className))->newInstanceArgs($arguments);
     }
 
     /**
      * @template T
      *
+     * @psalm-assert T $service
+     *
+     * @param class-string<T> $className
+     *
+     * @throws ContainerException
+     */
+    private static function assertType(string $className, object $service): void
+    {
+        if ($service instanceof $className) {
+            return;
+        }
+
+        throw ContainerException::typeConstraint($service::class, $className);
+    }
+
+    /**
+     * @template T
+     *
+     * @psalm-assert T $value
+     *
      * @param Parameter<T> $parameter
      *
      * @throws ArgumentException
-     *
-     * @return T
      */
-    protected static function assertParameter(Parameter $parameter, mixed $value): mixed
+    private static function assertParameter(Parameter $parameter, mixed $value): void
     {
         if ($parameter->type->isSatisfiedBy($value)) {
-            return $value;
+            return;
         }
 
         throw ArgumentException::invalidType($parameter, $value);

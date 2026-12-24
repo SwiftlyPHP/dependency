@@ -29,7 +29,6 @@ use Swiftly\Dependency\Type\UnionConstraint;
 
 use function count;
 
-
 #[CoversClass(ReflectionInspector::class)]
 #[CoversClass(ReflectionException::class)]
 #[UsesClass(Parameter::class)]

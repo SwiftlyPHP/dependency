@@ -23,11 +23,11 @@ final class Recipe
 
     /**
      * @param class-string<T> $className
-     * @param null|Closure():T $factory
+     * @param class-string<T>|Closure():T $factory
      */
     public function __construct(
         public readonly string $className,
-        public readonly null|Closure $factory,
+        public readonly Closure|string $factory,
     ) {
     }
 
